@@ -235,7 +235,7 @@ export const SCENE = {
   componentFocusDistance: 85,
   componentFocusHeight: 42,
   dpr: [1, 2] as [number, number],
-  dprLow: [1, 1.25] as [number, number],
+  dprLow: [1, 1.5] as [number, number],
   canvasDesktopHeight: 620,
   canvasMobileHeight: 460,
   observerRootMargin: "200px",

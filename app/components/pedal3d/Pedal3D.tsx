@@ -418,6 +418,7 @@ function PhotoPlane({
 
 /** Componente selezionato, condiviso con i punti luminosi della scena. */
 const SelectedPartContext = createContext<PartId | null>(null);
+const LightModeContext = createContext(false);
 
 /** Punto luminoso interattivo: il nome compare al passaggio del mouse, al focus o alla selezione. */
 function Label({
@@ -439,6 +440,7 @@ function Label({
   const camera = useThree((state) => state.camera);
   const direction = useMemo(() => new THREE.Vector3(), []);
   const selected = useContext(SelectedPartContext) === part.id;
+  const lightMode = useContext(LightModeContext);
   useFrame(() => {
     if (!facing || !wrapper.current) return;
     direction.set(camera.position.x - position[0], camera.position.y - position[1], camera.position.z - position[2]);
@@ -447,6 +449,7 @@ function Label({
   });
   const color = part.category === "external" ? "#F08A3C" : "#2BC4C8";
   const showName = hovered || selected;
+  if (lightMode && !visible) return null;
   return (
     <Html center position={position} zIndexRange={[20, 0]}>
       <div
@@ -1677,6 +1680,34 @@ function ViceUnderGlow({ mix }: { mix: React.MutableRefObject<number> }) {
   );
 }
 
+/* Ombra morbida precalcolata: sostituisce le ContactShadows sui telefoni. */
+function makeBlobTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const gradient = context.createRadialGradient(64, 64, 4, 64, 64, 64);
+  gradient.addColorStop(0, "rgba(0,0,0,0.85)");
+  gradient.addColorStop(0.55, "rgba(0,0,0,0.45)");
+  gradient.addColorStop(1, "rgba(0,0,0,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
+function BlobShadow() {
+  const texture = useMemo(() => makeBlobTexture(), []);
+  useEffect(() => () => texture?.dispose(), [texture]);
+  if (!texture) return null;
+  return (
+    <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+      <planeGeometry args={[W * 1.7, D * 1.45]} />
+      <meshBasicMaterial map={texture} transparent opacity={0.8} depthWrite={false} />
+    </mesh>
+  );
+}
+
 function StudioLights({ lowPerformance }: { lowPerformance: boolean }) {
   return (
     <>
@@ -1770,7 +1801,9 @@ function PedalScene({
     const position = external ? cam.closedPosition : cam.openPosition;
     const target = external ? cam.closedTarget : cam.openTarget;
     const reference = external ? 1.45 : 1.5;
-    const factor = Math.pow(THREE.MathUtils.clamp(reference / aspectRef.current, 1, 3), 0.75) * (external ? 1 : 0.94);
+    // Su schermi verticali (telefono) la camera arretra di più, così il pedale entra tutto nell'inquadratura.
+    const ratio = THREE.MathUtils.clamp(reference / aspectRef.current, 1, 3);
+    const factor = Math.pow(ratio, aspectRef.current < 1 ? 1.02 : 0.75) * (external ? 1 : 0.94);
     const shift: Vec3 = external ? [0, 0, 0] : [-5, 0, -9];
     const tx = target[0] + shift[0];
     const ty = target[1] + shift[1];
@@ -1921,6 +1954,7 @@ function PedalScene({
         <Lightformer form="rect" intensity={0.28} color="#ffffff" position={[235, 70, 35]} rotation={[0, -Math.PI / 2, 0]} scale={[250, 12, 1]} />
       </Environment>
 
+      <LightModeContext.Provider value={lowPerformance}>
       <SelectedPartContext.Provider value={selected}>
       <group ref={pedalRoot} onPointerDown={onFirstInteraction}>
         <Base textures={textures} materials={materials} editionMix={editionMix} mode={mode} hovered={hovered} onSelect={select} onHover={onHover} lowPerformance={lowPerformance} />
@@ -1936,17 +1970,20 @@ function PedalScene({
             materials={materials}
           />
         ))}
-        <ContactShadows position={[-30, 0, 0]} opacity={0.38} scale={220} blur={2.4} far={60} resolution={lowPerformance ? 256 : 1024} color="#000000" />
+        {lowPerformance ? <BlobShadow /> : <ContactShadows position={[-30, 0, 0]} opacity={0.38} scale={220} blur={2.4} far={60} resolution={1024} color="#000000" />}
         {!lowPerformance && <ContactShadows position={[0, -0.02, 0]} opacity={edition === "viceCity" ? 0.88 : 0.62} scale={72} blur={1.1} far={28} resolution={512} color="#000000" />}
         <ViceUnderGlow mix={editionMix} />
       </group>
       </SelectedPartContext.Provider>
+      </LightModeContext.Provider>
 
-      <EffectComposer multisampling={lowPerformance ? 0 : 4}>
-        {!lowPerformance ? <Bloom intensity={0.25} luminanceThreshold={1.6} luminanceSmoothing={0.05} mipmapBlur /> : <></>}
-        <Vignette offset={LIGHTING.vignetteOffset} darkness={LIGHTING.vignetteDarkness} />
-        {!lowPerformance ? <SMAA /> : <></>}
-      </EffectComposer>
+      {!lowPerformance && (
+        <EffectComposer multisampling={4}>
+          <Bloom intensity={0.25} luminanceThreshold={1.6} luminanceSmoothing={0.05} mipmapBlur />
+          <Vignette offset={LIGHTING.vignetteOffset} darkness={LIGHTING.vignetteDarkness} />
+          <SMAA />
+        </EffectComposer>
+      )}
     </>
   );
 }
@@ -1963,7 +2000,11 @@ export default function Pedal3D() {
   const [activeWireGroup, setActiveWireGroup] = useState<WireGroup | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [lowPerformance, setLowPerformance] = useState(false);
+  // Telefoni e tablet partono subito in modalità leggera: niente post-processing, ombre precalcolate, risoluzione contenuta.
+  const [lowPerformance, setLowPerformance] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(hover: none), (max-width: 767px)").matches,
+  );
+  const [onScreen, setOnScreen] = useState(true);
   const [autoRotate, setAutoRotate] = useState(true);
   const [touchDevice] = useState(() => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches);
   const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null);
@@ -1983,6 +2024,14 @@ export default function Pedal3D() {
       },
       { rootMargin: SCENE.observerRootMargin },
     );
+    observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  // Fuori schermo il canvas si ferma: lo scroll della pagina resta fluido e il telefono non scalda.
+  useEffect(() => {
+    if (!sectionRef.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { rootMargin: "80px" });
     observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
@@ -2080,6 +2129,7 @@ export default function Pedal3D() {
             {inViewport && (
               <Canvas
                 className="!absolute inset-0"
+                frameloop={onScreen ? "always" : "never"}
                 dpr={lowPerformance ? SCENE.dprLow : SCENE.dpr}
                 shadows={!lowPerformance}
                 camera={{ position: BUILD.camera.closedPosition, fov: 34, near: 1, far: 2000 }}
@@ -2096,7 +2146,7 @@ export default function Pedal3D() {
                   window.dispatchEvent(new Event("pedal3d:reset"));
                 }}
               >
-                <PerformanceMonitor onDecline={() => setLowPerformance(true)} onIncline={() => setLowPerformance(false)}>
+                <PerformanceMonitor onDecline={() => setLowPerformance(true)}>
                   <Suspense fallback={null}>
                     <PedalScene
                       mode={mode}
@@ -2141,7 +2191,7 @@ export default function Pedal3D() {
           {/* pannello informativo */}
           <aside
             aria-label={TEXT.components}
-            className="relative h-[560px] border-t border-white/[0.06] bg-[#171A1D]/55 backdrop-blur-xl lg:h-auto lg:max-h-[min(78vh,760px)] lg:min-h-[600px] lg:border-l lg:border-t-0"
+            className="relative border-t border-white/[0.06] bg-[#171A1D]/55 lg:h-auto lg:backdrop-blur-xl lg:max-h-[min(78vh,760px)] lg:min-h-[600px] lg:border-l lg:border-t-0"
           >
             <InfoPanel
               selected={selected}

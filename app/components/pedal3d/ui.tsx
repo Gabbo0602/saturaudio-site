@@ -409,7 +409,7 @@ export function InfoPanel({
       </div>
 
       {/* elenco */}
-      <div className="s3d-scroll flex-1 space-y-6 overflow-y-auto px-5 py-6">
+      <div className="s3d-scroll flex-1 space-y-6 px-5 py-6 lg:overflow-y-auto">
         {mode === "external" && (
           <>
             <PartGroup title={TEXT.groupControls} ids={EXTERNAL_IDS} selectedId={selected?.id ?? null} onSelect={onSelect} />

@@ -211,8 +211,15 @@ section[id] { scroll-margin-top: var(--site-scroll-offset); }
   .hero-v2 { min-height: max(720px,100svh); }
   .hero-scope { height: 130px; margin-bottom: 2rem; }
   .hero-v2-main { padding: 2rem 0 1.5rem; }
-  .hero-v2-line-2 { margin-left: .18em; }
-  .hero-specs dd { font-size: 11px; }
+  .hero-v2-title { font-size: 27vw; }
+  .hero-v2-line-2 { margin-left: .14em; }
+  .hero-specs { grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+  .hero-specs > div { flex-direction: column; gap: .35rem; padding: .7rem 0; }
+  .hero-specs dd { font-size: 12px; text-align: left; }
+  .hero-v2-copy { font-size: 14px; }
+  .hero-v2-actions > a { flex: 1 1 100%; justify-content: center; }
+  .photo-coordinate { display: none; }
+  .experience-intro { display: none; }
   .hero-scope-label { font-size: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {

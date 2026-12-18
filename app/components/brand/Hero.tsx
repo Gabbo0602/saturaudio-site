@@ -1,7 +1,7 @@
 import Reveal from "./Reveal";
 
 /*
- * Hero SATURPEDAL: nessun pedale, solo il suono reso visibile.
+ * Hero SATURAUDIO: il marchio, non un singolo pedale. Il suono reso visibile.
  * Un oscilloscopio in cui un'onda pulita entra nel circuito e ne esce saturata,
  * squadrata come un fuzz al germanio. Tutto in SVG + CSS, nessuna dipendenza.
  */
@@ -44,10 +44,10 @@ const FUZZ = frames(150, true);
 const CLEAN = frames(150, false);
 
 const SPECS = [
-  ["Circuito", "Tone Bender Mk3"],
-  ["Transistor", "Germanio"],
-  ["Controlli", "Level · Gain · Tone"],
-  ["Bypass", "3PDT true bypass"],
+  ["Circuiti", "Analogici"],
+  ["Assemblaggio", "A mano"],
+  ["Produzione", "Piccoli lotti"],
+  ["Carattere", "Saturazione · Texture"],
 ] as const;
 
 function Oscilloscope() {
@@ -101,15 +101,15 @@ export default function Hero() {
 
       <div className="hero-v2-inner relative z-10 mx-auto flex max-w-[1600px] flex-col justify-between px-5 pb-12 pt-28 sm:px-8 lg:px-14 lg:pb-14">
         <Reveal className="hero-v2-top">
-          <Marker>Der Bender Mk3 · v.2 <span className="hero-index">/ 001</span></Marker>
-          <span className="hero-v2-status"><i /> Fuzz analogico · costruito a mano</span>
+          <Marker>Effetti analogici boutique</Marker>
+          <span className="hero-v2-status"><i /> Laboratorio · costruiti a mano</span>
         </Reveal>
 
         <div className="hero-v2-main">
           <Reveal className="hero-v2-title-wrap">
             <h1 id="hero-title" className="hero-v2-title">
               <span className="hero-v2-line">SATUR</span>
-              <span className="hero-v2-line hero-v2-line-2">PEDAL</span>
+              <span className="hero-v2-line hero-v2-line-2">AUDIO</span>
             </h1>
           </Reveal>
 
@@ -129,10 +129,10 @@ export default function Hero() {
 
         <Reveal delay={260} className="hero-v2-bottom">
           <p className="hero-v2-copy">
-            Fuzz al germanio, costruito a mano.<br className="hidden sm:block" /> Un classico circuito. Una voce che non si confonde.
+            Effetti per chitarra costruiti a mano, in piccoli lotti.<br className="hidden sm:block" /> Circuiti analogici scelti per il segno che lasciano nel suono.
           </p>
           <div className="hero-v2-actions">
-            <a href="#pedale-3d" className="hero-cta">Entra nel pedale <span aria-hidden="true">↓</span></a>
+            <a href="#pedale-3d" className="hero-cta">Scopri il primo pedale <span aria-hidden="true">↓</span></a>
             <a href="#demo-audio" className="hero-cta-ghost">Ascolta le demo</a>
           </div>
         </Reveal>
