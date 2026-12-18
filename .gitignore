@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# file di lavoro locali, da non pubblicare
+*-backup
+*.bak
+PROMPT-*.md
+backup-pedal3d-prima-del-redesign/
+visual-previews/
